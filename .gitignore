@@ -6,3 +6,5 @@ test_headers/
 test_headers_all/
 test_chunked/
 test_chunked_all/
+test_pipe/
+test_pipe_all/
