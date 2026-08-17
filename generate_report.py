@@ -3,13 +3,11 @@ import json, os, re, subprocess, datetime
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 
-FOLDERS = [
-    "HTTP Method & Request Line Evasion",
-    "HTTP Header Ambiguity & Parsing Evasion",
-    "Chunked Transfer Encoding Abuse",
-    "Basic HTTP Pipelining Evasion",
-    "Pipelining with Malformed First Request",
-]
+FOLDERS = sorted(
+    d.name
+    for d in os.scandir(ROOT)
+    if d.is_dir() and os.path.exists(os.path.join(d.path, "run_tests.sh"))
+)
 
 SUITES = [("run_tests.sh", "strict"), ("run_all_leak.sh", "all-leak")]
 
