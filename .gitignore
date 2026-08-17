@@ -2,3 +2,5 @@
 vulhub/
 test_docker/
 test_all_leak/
+test_headers/
+test_headers_all/
