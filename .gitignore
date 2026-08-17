@@ -8,3 +8,5 @@ test_chunked/
 test_chunked_all/
 test_pipe/
 test_pipe_all/
+test_pipe_mal/
+test_pipe_mal_all/
