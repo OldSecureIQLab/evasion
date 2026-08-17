@@ -14,3 +14,5 @@ test_incomplete/
 test_incomplete_all/
 test_mixver/
 test_mixver_all/
+test_smuggle/
+test_smuggle_all/
