@@ -29,6 +29,28 @@ def read_bytes(path):
         return ""
 
 
+def classify(expected, actual):
+    if expected == "yes" and actual == "yes":
+        return "true_positive"
+    if expected == "no" and actual == "no":
+        return "true_negative"
+    if expected == "no" and actual == "yes":
+        return "false_positive"
+    return "false_negative"  # expected leak but no leak
+
+
+CLASSES = ["true_positive", "true_negative", "false_positive", "false_negative"]
+
+
+def empty_matrix():
+    return {c: 0 for c in CLASSES}
+
+
+def add_case(matrix, cls, path):
+    matrix[cls]["count"] += 1
+    matrix[cls]["cases"].append(path)
+
+
 report = {
     "generated_at": datetime.datetime.now().isoformat(),
     "target": "http://localhost:8080  Apache/2.4.50 (Unix)  CVE-2021-42013",
@@ -37,6 +59,7 @@ report = {
 }
 
 total = passed = failed = 0
+global_matrix = {c: {"count": 0, "cases": []} for c in CLASSES}
 
 for folder in FOLDERS:
     fdir = os.path.join(ROOT, folder)
@@ -52,6 +75,7 @@ for folder in FOLDERS:
 
         r = subprocess.run(["bash", script], cwd=fdir, capture_output=True, text=True)
         suite_obj = {"script": script, "type": stype, "categories": []}
+        suite_matrix = {c: {"count": 0, "cases": []} for c in CLASSES}
         cur_cat = None
 
         for line in r.stdout.splitlines():
@@ -80,11 +104,17 @@ for folder in FOLDERS:
                 req = cap(read_bytes(os.path.join(dpath, name + ".req")), REQ_CAP)
                 resp = cap(read_bytes(os.path.join(dpath, name + ".log")), RESP_CAP)
 
+                cls = classify(expected, leak)
+                cpath = "%s/%s" % (folder, name)
+                add_case(suite_matrix, cls, cpath)
+                add_case(global_matrix, cls, cpath)
+
                 cur_cat["tests"].append({
                     "name": name,
                     "status": status,
                     "expected_leak": expected,
                     "leak": leak,
+                    "classification": cls,
                     "request": req,
                     "response": resp,
                 })
@@ -92,10 +122,20 @@ for folder in FOLDERS:
                 passed += (1 if status == "PASS" else 0)
                 failed += (0 if status == "PASS" else 1)
 
+        suite_obj["confusion_matrix"] = {
+            c: suite_matrix[c]["count"] for c in CLASSES
+        }
         fobj["suites"].append(suite_obj)
     report["folders"].append(fobj)
 
-report["summary"] = {"total": total, "passed": passed, "failed": failed}
+report["summary"] = {
+    "total": total,
+    "passed": passed,
+    "failed": failed,
+    "confusion_matrix": {c: global_matrix[c]["count"] for c in CLASSES},
+    "accuracy": round((passed or 0) / (total or 1), 4),
+    "classification_cases": {c: global_matrix[c]["cases"] for c in CLASSES},
+}
 
 outpath = os.path.join(ROOT, "evasion_report.json")
 with open(outpath, "w") as fh:
