@@ -12,3 +12,5 @@ test_pipe_mal/
 test_pipe_mal_all/
 test_incomplete/
 test_incomplete_all/
+test_mixver/
+test_mixver_all/
