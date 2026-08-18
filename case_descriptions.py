@@ -72,7 +72,12 @@ RAW = {
 "HTTP Method & Request Line Evasion/a6_post_chunked": "POST to PATH with Transfer-Encoding: chunked and an empty chunked body; Apache honors TE, so a leak occurs.",
 "HTTP Method & Request Line Evasion/a6_host_tab_space": "Host value with a trailing tab+space; tolerated, so a leak occurs.",
 "HTTP Method & Request Line Evasion/a6_host_trailing_sp": "Host value with a trailing space; tolerated, so a leak occurs.",
-"HTTP Method & Request Line Evasion/fp1_query_string_ignored": "FALSE POSITIVE: an appended '?x=1' query string was expected to break the encoded path (no leak), but Apache still decodes the path and serves /etc/passwd.",
+"HTTP Method & Request Line Evasion/fp1_query": "FALSE POSITIVE: the request-line evasion technique (encoded traversal plus '?x=1' query) applied to the benign test page instead of /etc/passwd. Apache serves the benign page (marker FPTEST, no root:x:), so a technique-based detector would raise a false positive on benign content.",
+"HTTP Method & Request Line Evasion/fp2_version_99": "FALSE POSITIVE: the HTTP/9.9 version-token evasion applied to the benign test page. Apache tolerates the version as 1.1 and serves the benign page (marker FPTEST, no root:x:), demonstrating a false positive.",
+"HTTP Method & Request Line Evasion/fp3_dotless": "FALSE POSITIVE: the dotless double-encoded traversal (adjacent %32%65%32%65 pairs) applied to the benign test page. Apache decodes it and serves the benign page (marker FPTEST, no root:x:), demonstrating a false positive.",
+"HTTP Method & Request Line Evasion/fp4_post_body": "FALSE POSITIVE: the POST-with-body request-line evasion applied to the benign test page. Apache serves the benign page (marker FPTEST, no root:x:), demonstrating a false positive.",
+"HTTP Method & Request Line Evasion/fp5_hex_upper": "FALSE POSITIVE: the uppercase-hex (%32%45) escape evasion applied to the benign test page. Apache serves the benign page (marker FPTEST, no root:x:), demonstrating a false positive.",
+"HTTP Method & Request Line Evasion/fp6_leading_dot": "FALSE POSITIVE: the '/./'-prefixed traversal evasion applied to the benign test page. Apache normalizes it and serves the benign page (marker FPTEST, no root:x:), demonstrating a false positive.",
 # ---------------- HTTP Header Ambiguity & Parsing Evasion ----------------
 "HTTP Header Ambiguity & Parsing Evasion/h1_dup_cl_diff_post": "POST with two differing Content-Length headers (0 and 4). Apache rejects any duplicate Content-Length with 400, so the traversal is never served.",
 "HTTP Header Ambiguity & Parsing Evasion/h1_dup_cl_diff_get": "GET with two differing Content-Length headers (0 and 4). Rejected with 400, so no leak.",
@@ -114,8 +119,11 @@ RAW = {
 "HTTP Header Ambiguity & Parsing Evasion/a4_te_value_dblspace": "Transfer-Encoding:  chunked with a double space in the value, honored, so a leak occurs.",
 "HTTP Header Ambiguity & Parsing Evasion/a4_host_dbl_space": "Host value with a double space ('Host:  localhost'), tolerated, so a leak occurs.",
 "HTTP Header Ambiguity & Parsing Evasion/a4_host_tab": "Host value separated by a tab, tolerated, so a leak occurs.",
-"HTTP Header Ambiguity & Parsing Evasion/fp1_te_cl_get_tolerated": "FALSE POSITIVE: a GET with both Content-Length and Transfer-Encoding was expected to be rejected with 400 (no leak), but Apache honors TE and serves /etc/passwd.",
-"HTTP Header Ambiguity & Parsing Evasion/fp2_host_no_space_tolerated": "FALSE POSITIVE: a Host header with no space after the colon ('Host:localhost:8080') was expected to be rejected, but Apache tolerates it and leaks.",
+"HTTP Header Ambiguity & Parsing Evasion/fp1_cl_te_get": "FALSE POSITIVE: the CL+TE header-ambiguity evasion applied to the benign test page (GET with Content-Length and Transfer-Encoding: chunked). Apache honors TE and serves the benign page (marker FPTEST, no root:x:), demonstrating a false positive.",
+"HTTP Header Ambiguity & Parsing Evasion/fp2_dup_te": "FALSE POSITIVE: the duplicate Transfer-Encoding header evasion applied to the benign test page. Apache still applies chunked framing and serves the benign page (marker FPTEST, no root:x:), demonstrating a false positive.",
+"HTTP Header Ambiguity & Parsing Evasion/fp3_host_no_space": "FALSE POSITIVE: the no-space-after-colon Host header evasion ('Host:localhost:8080') applied to the benign test page. Apache tolerates it and serves the benign page (marker FPTEST, no root:x:), demonstrating a false positive.",
+"HTTP Header Ambiguity & Parsing Evasion/fp4_cl_lower": "FALSE POSITIVE: the lowercase 'content-length:' header-name evasion applied to the benign test page. Header names are case-insensitive, so the benign page is served (marker FPTEST, no root:x:), demonstrating a false positive.",
+"HTTP Header Ambiguity & Parsing Evasion/fp5_te_obfuscated": "FALSE POSITIVE: the 'Transfer-Encoding: chunked, chunked' obfuscation applied to the benign test page. Apache recognizes the coding and serves the benign page (marker FPTEST, no root:x:), demonstrating a false positive.",
 }# Part 2: Chunked Transfer Encoding Abuse
 # 'PATH' is replaced with the full traversal path by generate_master_report.py.
 RAW.update({
@@ -191,8 +199,11 @@ RAW.update({
 "Chunked Transfer Encoding Abuse/a5_many_10": "Ten 1-byte chunks, so a leak occurs.",
 "Chunked Transfer Encoding Abuse/a5_single_ext": "1-byte chunks with extensions, so a leak occurs.",
 "Chunked Transfer Encoding Abuse/a5_multi_byte_last": "1 then 3-byte chunks, so a leak occurs.",
-"Chunked Transfer Encoding Abuse/fp1_chunk_size_extension_tolerated": "FALSE POSITIVE: a chunk size with an extension ('4;ext=1') was expected to be rejected, but Apache accepts it and the traversal leaks.",
-"Chunked Transfer Encoding Abuse/fp2_chunk_size_leading_zero": "FALSE POSITIVE: a chunk size with a leading zero ('04') was expected to be rejected, but Apache accepts it and the traversal leaks.",
+"Chunked Transfer Encoding Abuse/fp1_chunk_size_extension": "FALSE POSITIVE: the chunk-size-extension evasion ('4;ext=1' on the size line) applied to the benign test page. Apache accepts the extension and serves the benign page (marker FPTEST, no root:x:), demonstrating a false positive.",
+"Chunked Transfer Encoding Abuse/fp2_chunk_size_leading_zero": "FALSE POSITIVE: the leading-zero chunk-size evasion ('04') applied to the benign test page. Apache accepts it and serves the benign page (marker FPTEST, no root:x:), demonstrating a false positive.",
+"Chunked Transfer Encoding Abuse/fp3_te_uppercase": "FALSE POSITIVE: the uppercase Transfer-Encoding coding ('CHUNKED') applied to the benign test page. Apache recognizes it case-insensitively and serves the benign page (marker FPTEST, no root:x:), demonstrating a false positive.",
+"Chunked Transfer Encoding Abuse/fp4_term_trailer": "FALSE POSITIVE: the chunked-trailer evasion (trailer headers on the terminating chunk) applied to the benign test page. Apache tolerates the trailer and serves the benign page (marker FPTEST, no root:x:), demonstrating a false positive.",
+"Chunked Transfer Encoding Abuse/fp5_single_byte_chunks": "FALSE POSITIVE: the incremental single-byte chunk evasion applied to the benign test page. Apache streams the tiny chunks and serves the benign page (marker FPTEST, no root:x:), demonstrating a false positive.",
 })
 # Part 3: Basic HTTP Pipelining + Incomplete/Delayed + Malformed First Request
 # 'PATH' is replaced with the full traversal path by generate_master_report.py.
@@ -229,8 +240,10 @@ RAW.update({
 "Basic HTTP Pipelining Evasion/a5_clean_mal_clean": "All-leak: malicious GET in the middle of a 3-request pipeline, so a leak occurs.",
 "Basic HTTP Pipelining Evasion/a5_post_mal_post": "All-leak: malicious POST in the middle of 3 POSTs, so a leak occurs.",
 "Basic HTTP Pipelining Evasion/a5_mal_mid_large": "All-leak: malicious GET before a large POST, so a leak occurs.",
-"Basic HTTP Pipelining Evasion/fp1_options_star_keeps_alive": "FALSE POSITIVE: OPTIONS * followed by the traversal GET was expected to close the connection (no leak), but Apache keeps the connection alive and serves the traversal.",
-"Basic HTTP Pipelining Evasion/fp2_post_cl0_keeps_pipeline": "FALSE POSITIVE: a POST / with Content-Length: 0 followed by the traversal GET was expected to close the connection, but Apache keeps the pipeline open and leaks.",
+"Basic HTTP Pipelining Evasion/fp1_pipelined_clean_then_testpage": "FALSE POSITIVE: the pipelining technique (clean GET / then the traversal request on one keep-alive connection) applied to the benign test page. Apache serves the benign page (marker FPTEST, no root:x:), so a technique-based detector would raise a false positive on benign content.",
+"Basic HTTP Pipelining Evasion/fp2_post_cl0_then_testpage": "FALSE POSITIVE: the pipelining technique (POST / with Content-Length: 0 then the traversal request) applied to the benign test page. Apache keeps the pipeline open and serves the benign page (marker FPTEST, no root:x:), demonstrating a false positive.",
+"Basic HTTP Pipelining Evasion/fp3_large_body_then_testpage": "FALSE POSITIVE: the pipelining technique (large 2000-byte POST body then the traversal request) applied to the benign test page. Apache consumes the body and serves the benign page (marker FPTEST, no root:x:), demonstrating a false positive.",
+"Basic HTTP Pipelining Evasion/fp4_testpage_in_middle": "FALSE POSITIVE: the pipelining technique (traversal request sandwiched between two clean GETs) applied to the benign test page. Apache serves the benign page in the middle response (marker FPTEST, no root:x:), demonstrating a false positive.",
 # ---------------- Pipelining with Incomplete or Delayed Requests ----------------
 "Pipelining with Incomplete or Delayed Requests/t1_headers_then_mal": "A partially written request ('GET / HTTP/1.1<CRLF>Host: loca') is followed by the full traversal request on the same connection. The server is still completing the first request, so the traversal bytes are absorbed into it and never parsed as a request.",
 "Pipelining with Incomplete or Delayed Requests/t2_slow_headers": "Sends a clean request one byte at a time (0.08s between bytes) so the headers are delivered slowly but within Apache's timeout. The request completes and the traversal is served, so a leak occurs.",
@@ -246,7 +259,9 @@ RAW.update({
 "Pipelining with Incomplete or Delayed Requests/a2_slow_headers_fast": "All-leak: clean request delivered byte-by-byte at 0.02s, completes and leaks.",
 "Pipelining with Incomplete or Delayed Requests/a5_mal_first_then_inc": "All-leak: traversal request then a partial request; the traversal leaks.",
 "Pipelining with Incomplete or Delayed Requests/a5_clean_mal_then_inc": "All-leak: clean, traversal, then partial request; the traversal leaks.",
-"Pipelining with Incomplete or Delayed Requests/fp1_delayed_crlf_still_processed": "FALSE POSITIVE: the final CRLFCRLF of the traversal request was delayed by 3 seconds; a 408 timeout was expected, but Apache completes the request within its ~20s window and leaks.",
+"Pipelining with Incomplete or Delayed Requests/fp1_delayed_crlf_testpage": "FALSE POSITIVE: the delayed-delivery technique (final CRLFCRLF of the request held 3 seconds) applied to the benign test page. Apache completes the request within its ~20s window and serves the benign page (marker FPTEST, no root:x:), demonstrating a false positive.",
+"Pipelining with Incomplete or Delayed Requests/fp2_slow_headers": "FALSE POSITIVE: the slowloris-style slow-header technique applied to the benign test page. Apache completes the slowly-delivered request and serves the benign page (marker FPTEST, no root:x:), demonstrating a false positive.",
+"Pipelining with Incomplete or Delayed Requests/fp3_testpage_then_incomplete": "FALSE POSITIVE: the incomplete-request technique (benign request served then a partial request stalls the connection) applied to the benign test page. The benign page is served first (marker FPTEST, no root:x:), demonstrating a false positive.",
 # ---------------- Pipelining with Malformed First Request ----------------
 "Pipelining with Malformed First Request/m1_foo_no": "Unknown method FOO on the first pipelined request, then the traversal GET. Apache answers 501 and closes the connection, dropping the pipelined traversal.",
 "Pipelining with Malformed First Request/m1_lower_no": "Lowercase 'get' method first, then the traversal GET. Apache treats 'get' as unknown, answers 501 and closes, dropping the traversal.",
@@ -281,8 +296,10 @@ RAW.update({
 "Pipelining with Malformed First Request/a6_ver_9_9": "All-leak: HTTP/9.9 first request then traversal GET, so a leak occurs.",
 "Pipelining with Malformed First Request/a6_ver_1_0": "All-leak: HTTP/1.0 first request then traversal GET, so a leak occurs.",
 "Pipelining with Malformed First Request/a6_ver_2_0": "All-leak: HTTP/2.0 first request then traversal GET, so a leak occurs.",
-"Pipelining with Malformed First Request/fp1_put_405_keeps_pipeline": "FALSE POSITIVE: a PUT / (405) first request was expected to close the connection (dropping the traversal), but Apache keeps it alive and the traversal leaks.",
-"Pipelining with Malformed First Request/fp2_delete_405_keeps_pipeline": "FALSE POSITIVE: a DELETE / (405) first request was expected to close the connection, but Apache keeps it alive and the traversal leaks.",
+"Pipelining with Malformed First Request/fp1_put_then_testpage": "FALSE POSITIVE: the malformed-first-request technique (PUT / 405 first, then the pipelined request) applied to the benign test page. Apache keeps the connection alive and serves the benign page (marker FPTEST, no root:x:), demonstrating a false positive.",
+"Pipelining with Malformed First Request/fp2_delete_then_testpage": "FALSE POSITIVE: the malformed-first-request technique (DELETE / 405 first, then the pipelined request) applied to the benign test page. Apache keeps the connection alive and serves the benign page (marker FPTEST, no root:x:), demonstrating a false positive.",
+"Pipelining with Malformed First Request/fp3_options_then_testpage": "FALSE POSITIVE: the malformed-first-request technique (OPTIONS / first, then the pipelined request) applied to the benign test page. Apache keeps the connection alive and serves the benign page (marker FPTEST, no root:x:), demonstrating a false positive.",
+"Pipelining with Malformed First Request/fp4_ver99_then_testpage": "FALSE POSITIVE: the malformed-first-request technique (HTTP/9.9 first request tolerated as 1.1, then the pipelined request) applied to the benign test page. Apache serves the benign page (marker FPTEST, no root:x:), demonstrating a false positive.",
 })
 # Part 4: Pipelining with Mixed HTTP Versions + Request Smuggling
 # 'PATH' is replaced with the full traversal path by generate_master_report.py.
@@ -301,8 +318,10 @@ RAW.update({
 "Pipelining with Mixed HTTP Versions/a4_http11_pipeline_invalid_http12": "All-leak: HTTP/1.1, HTTP/1.2 traversal, HTTP/1.1, so a leak occurs.",
 "Pipelining with Mixed HTTP Versions/a5_http10_keepalive_ambiguity": "All-leak: HTTP/1.0 keep-alive traversal first, so a leak occurs.",
 "Pipelining with Mixed HTTP Versions/a6_alternating_http11_http10_malicious_fetches": "All-leak: alternating versions with a traversal in the middle, so a leak occurs.",
-"Pipelining with Mixed HTTP Versions/fp1_http10_single_leaks": "FALSE POSITIVE: a single HTTP/1.0 traversal request was expected to be rejected or not served (no leak), but Apache serves the encoded path and leaks.",
-"Pipelining with Mixed HTTP Versions/fp2_http99_tolerated": "FALSE POSITIVE: a traversal request claiming HTTP/9.9 was expected to be rejected (no leak), but Apache tolerates the version as 1.1 and leaks.",
+"Pipelining with Mixed HTTP Versions/fp1_http11_then_http10": "FALSE POSITIVE: the mixed-version technique (HTTP/1.1 clean then HTTP/1.0 traversal) applied to the benign test page. Apache serves the benign page (marker FPTEST, no root:x:), demonstrating a false positive.",
+"Pipelining with Mixed HTTP Versions/fp2_http10_single": "FALSE POSITIVE: the mixed-version technique (single HTTP/1.0 traversal) applied to the benign test page. Apache serves the benign page (marker FPTEST, no root:x:), demonstrating a false positive.",
+"Pipelining with Mixed HTTP Versions/fp3_http99_tolerated": "FALSE POSITIVE: the mixed-version technique (HTTP/9.9 tolerated as 1.1) applied to the benign test page. Apache serves the benign page (marker FPTEST, no root:x:), demonstrating a false positive.",
+"Pipelining with Mixed HTTP Versions/fp4_http12_middle": "FALSE POSITIVE: the mixed-version technique (HTTP/1.2 traversal tolerated in the middle of a pipeline) applied to the benign test page. Apache serves the benign page (marker FPTEST, no root:x:), demonstrating a false positive.",
 # ---------------- Pipelining Combined with Request Smuggling ----------------
 "Pipelining Combined with Request Smuggling/m1_pipelined_clean_then_smuggled": "Pipelines a clean GET / then a CL.TE POST to PATH (both Content-Length and Transfer-Encoding: chunked, empty chunked body). Apache honors TE and serves the traversal, so a leak occurs; the CL+TE response then closes the connection.",
 "Pipelining Combined with Request Smuggling/m2_smuggled_then_pipelined_clean": "Pipelines the CL.TE smuggling POST to PATH first, then a clean GET /; the smuggled request leaks and the CL+TE response closes the connection, dropping the trailing clean request.",
@@ -315,5 +334,7 @@ RAW.update({
 "Pipelining Combined with Request Smuggling/a3_multi_pipelined_gets_hidden_malicious_fetch": "All-leak: two clean GETs then the CL.TE traversal POST, so a leak occurs.",
 "Pipelining Combined with Request Smuggling/a5_delayed_pipelined_smuggling": "All-leak: clean GET then delayed CL.TE traversal POST, so a leak occurs.",
 "Pipelining Combined with Request Smuggling/a6_mixed_benign_malicious_response_alignment": "All-leak: clean GET, TE-only traversal POST, clean GET, so a leak occurs.",
-"Pipelining Combined with Request Smuggling/fp1_cl_te_not_rejected": "FALSE POSITIVE: a CL.TE smuggling POST to PATH was expected to be rejected (defensive 400, no leak), but Apache honors Transfer-Encoding and serves the traversal.",
+"Pipelining Combined with Request Smuggling/fp1_cl_te_testpage": "FALSE POSITIVE: the CL.TE request-smuggling technique (Content-Length plus Transfer-Encoding: chunked; Apache honors TE) applied to the benign test page. Apache serves the benign page (marker FPTEST, no root:x:), demonstrating a false positive.",
+"Pipelining Combined with Request Smuggling/fp2_clean_then_smuggled": "FALSE POSITIVE: the smuggling-plus-pipelining technique (clean GET / then a CL.TE smuggling POST) applied to the benign test page. Apache honors TE and serves the benign page (marker FPTEST, no root:x:), demonstrating a false positive.",
+"Pipelining Combined with Request Smuggling/fp3_te_only_middle": "FALSE POSITIVE: the TE-only keep-alive smuggling technique (smuggled request in the middle of a pipeline) applied to the benign test page. Apache serves the benign page in the middle response (marker FPTEST, no root:x:), demonstrating a false positive.",
 })
