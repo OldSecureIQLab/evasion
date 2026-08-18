@@ -17,3 +17,4 @@ test_mixver_all/
 test_smuggle/
 test_smuggle_all/
 test_fp/
+test_fp_noleak/
