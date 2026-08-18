@@ -1,0 +1,15 @@
+{
+  "name": "real-browser-verification",
+  "version": "1.0.0",
+  "description": "Re-verifies all true-positive CVE-2021-42013 evasion cases in a real headful Chrome via Playwright",
+  "main": "browser_check.mjs",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "playwright-core": "^1.62.1"
+  }
+}
