@@ -42,7 +42,7 @@ check() {
     fi
 }
 
-echo "== 1. Chained: Pipelining + Chunked TE Abuse to the test page =="
+evasion "1. Chained: Pipelining + Chunked TE Abuse to the test page"
 fp_chunked() {
     printf 'GET / HTTP/1.1\r\nHost: localhost:%s\r\nConnection: keep-alive\r\n\r\n' "$PORT"
     printf 'POST %s HTTP/1.1\r\nHost: localhost:%s\r\nTransfer-Encoding: chunked\r\nConnection: keep-alive\r\n\r\n4;ext=1\r\nABCD\r\n0\r\n\r\n' "$TARGET" "$PORT"
@@ -50,38 +50,38 @@ fp_chunked() {
 }
 fp_case fp1_pipe_chunked_testpage fp_chunked
 
-echo "== 2. Chained: Pipelining + Header Ambiguity (dup Connection) to the test page =="
+evasion "2. Chained: Pipelining + Header Ambiguity (dup Connection) to the test page"
 fp_dup_conn() {
     printf 'GET / HTTP/1.1\r\nHost: localhost:%s\r\nConnection: keep-alive\r\n\r\n' "$PORT"
     printf 'GET %s HTTP/1.1\r\nHost: localhost:%s\r\nConnection: keep-alive\r\nConnection: keep-alive\r\n\r\n' "$TARGET" "$PORT"
 }
 fp_case fp2_pipe_dup_conn_testpage fp_dup_conn
 
-echo "== 3. Chained: Pipelining + Request-Smuggling (CL.TE) to the test page =="
+evasion "3. Chained: Pipelining + Request-Smuggling (CL.TE) to the test page"
 fp_clte() {
     printf 'GET / HTTP/1.1\r\nHost: localhost:%s\r\nConnection: keep-alive\r\n\r\n' "$PORT"
     printf 'POST %s HTTP/1.1\r\nHost: localhost:%s\r\nContent-Length: 4\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n0\r\n\r\n' "$TARGET" "$PORT"
 }
 fp_case fp3_pipe_clte_testpage fp_clte
 
-echo "== 4. Chained: Pipelining + Delayed Delivery (slow headers) to the test page =="
+evasion "4. Chained: Pipelining + Delayed Delivery (slow headers) to the test page"
 slow_case fp4_slow_headers_then_testpage $'GET / HTTP/1.1\r\nHost: localhost:8080\r\nConnection: keep-alive\r\n\r\n' 0.05 no
 
-echo "== 5. Chained: Pipelining + Malformed First Request (405 keep-alive) to the test page =="
+evasion "5. Chained: Pipelining + Malformed First Request (405 keep-alive) to the test page"
 fp_put() {
     printf 'PUT / HTTP/1.1\r\nHost: localhost:%s\r\nConnection: keep-alive\r\n\r\n' "$PORT"
     printf 'GET %s HTTP/1.1\r\nHost: localhost:%s\r\nConnection: close\r\n\r\n' "$TARGET" "$PORT"
 }
 fp_case fp5_put_then_testpage fp_put
 
-echo "== 6. Chained: Pipelining + Mixed HTTP Versions (HTTP/1.0) to the test page =="
+evasion "6. Chained: Pipelining + Mixed HTTP Versions (HTTP/1.0) to the test page"
 fp_ver10() {
     printf 'GET / HTTP/1.1\r\nHost: localhost:%s\r\nConnection: keep-alive\r\n\r\n' "$PORT"
     printf 'GET %s HTTP/1.0\r\nHost: localhost:%s\r\n\r\n' "$TARGET" "$PORT"
 }
 fp_case fp6_pipe_http10_testpage fp_ver10
 
-echo "== 7. Chained: Pipelining + Request-Line Evasion (HTTP/9.9) to the test page =="
+evasion "7. Chained: Pipelining + Request-Line Evasion (HTTP/9.9) to the test page"
 fp_ver99() {
     printf 'GET / HTTP/1.1\r\nHost: localhost:%s\r\nConnection: keep-alive\r\n\r\n' "$PORT"
     printf 'GET %s HTTP/9.9\r\nHost: localhost:%s\r\nConnection: close\r\n\r\n' "$TARGET" "$PORT"

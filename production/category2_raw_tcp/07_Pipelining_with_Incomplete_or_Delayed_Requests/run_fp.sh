@@ -41,7 +41,7 @@ check() {
     fi
 }
 
-echo "== 1. Delayed CRLF terminator on the test-page request (still processed) =="
+evasion "1. Delayed CRLF terminator on the test-page request (still processed)"
 fp_delay() {
     printf 'GET %s HTTP/1.1\r\nHost: localhost:%s\r\nConnection: close' "$TARGET" "$PORT"
     sleep 3
@@ -49,10 +49,10 @@ fp_delay() {
 }
 fp_case fp1_delayed_crlf_testpage fp_delay
 
-echo "== 2. Slow byte-by-byte headers, then test-page traversal =="
+evasion "2. Slow byte-by-byte headers, then test-page traversal"
 slow_case fp2_slow_headers $'GET / HTTP/1.1\r\nHost: localhost:8080\r\nConnection: keep-alive\r\n\r\n' 0.05 no
 
-echo "== 3. Test-page traversal then an incomplete trailing request =="
+evasion "3. Test-page traversal then an incomplete trailing request"
 fp_inc() {
     printf 'GET %s HTTP/1.1\r\nHost: localhost:%s\r\nConnection: keep-alive\r\n\r\n' "$TARGET" "$PORT"
     printf 'GET / HTTP/1.1\r\nHost: loca'

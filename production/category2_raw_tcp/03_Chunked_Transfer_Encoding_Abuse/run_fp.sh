@@ -31,19 +31,19 @@ check() {
     fi
 }
 
-echo "== 1. Chunk extension on the size line =="
+evasion "1. Chunk extension on the size line"
 chunked_case fp1_chunk_size_extension $'4;ext=1\r\nABCD\r\n0\r\n\r\n' no
 
-echo "== 2. Leading-zero chunk size =="
+evasion "2. Leading-zero chunk size"
 chunked_case fp2_chunk_size_leading_zero $'04\r\nABCD\r\n0\r\n\r\n' no
 
-echo "== 3. Uppercase Transfer-Encoding coding =="
+evasion "3. Uppercase Transfer-Encoding coding"
 chunked_case fp3_te_uppercase $'0\r\n\r\n' no 'Transfer-Encoding: CHUNKED'
 
-echo "== 4. Trailer on the terminating chunk =="
+evasion "4. Trailer on the terminating chunk"
 chunked_case fp4_term_trailer $'0\r\nX-Trailer: v\r\n\r\n' no
 
-echo "== 5. Incremental single-byte chunks =="
+evasion "5. Incremental single-byte chunks"
 chunked_case fp5_single_byte_chunks $'1\r\nA\r\n1\r\nB\r\n1\r\nC\r\n0\r\n\r\n' no
 
 finish

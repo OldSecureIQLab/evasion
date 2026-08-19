@@ -25,6 +25,6 @@ bcase fp5_testpage_double_slash "$BASE//icons/.%%32%65/.%%32%65/.%%32%65/.%%32%6
 bcase fp6_testpage_nodot      "$BASE/icons/%%32%65%%32%65/%%32%65%%32%65/%%32%65%%32%65/%%32%65%%32%65/%%32%65%%32%65/%%32%65%%32%65/%%32%65%%32%65/usr/local/apache2/htdocs/fptest.html"
 bcase fp7_testpage_plain_dot  "$BASE/icons/.%%32%65/.%%32%65/.%%32%65/.%%32%65/.%%32%65/.%%32%65/../usr/local/apache2/htdocs/fptest.html"
 
-node "$RUNNER" "$DIR" --fp < "$MANIFEST"
+node "$RUNNER" "$DIR" "run_fp.sh" --fp < "$MANIFEST"
 rm -f "$MANIFEST"
 exit $?

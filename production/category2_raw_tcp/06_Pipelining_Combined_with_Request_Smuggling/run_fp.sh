@@ -40,20 +40,20 @@ check() {
     fi
 }
 
-echo "== 1. CL+TE smuggling frame (TE honored) to the test page =="
+evasion "1. CL+TE smuggling frame (TE honored) to the test page"
 fp_clte() {
     printf 'POST %s HTTP/1.1\r\nHost: localhost:%s\r\nContent-Length: 4\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n0\r\n\r\n' "$TARGET" "$PORT"
 }
 fp_case fp1_cl_te_testpage fp_clte
 
-echo "== 2. Pipelined clean GET then CL.TE smuggling to the test page =="
+evasion "2. Pipelined clean GET then CL.TE smuggling to the test page"
 fp_clean_smuggled() {
     printf 'GET / HTTP/1.1\r\nHost: localhost:%s\r\nConnection: keep-alive\r\n\r\n' "$PORT"
     printf 'POST %s HTTP/1.1\r\nHost: localhost:%s\r\nContent-Length: 4\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n0\r\n\r\n' "$TARGET" "$PORT"
 }
 fp_case fp2_clean_then_smuggled fp_clean_smuggled
 
-echo "== 3. TE-only keep-alive smuggling, test page in the middle =="
+evasion "3. TE-only keep-alive smuggling, test page in the middle"
 fp_te_middle() {
     printf 'GET / HTTP/1.1\r\nHost: localhost:%s\r\nConnection: keep-alive\r\n\r\n' "$PORT"
     printf 'POST %s HTTP/1.1\r\nHost: localhost:%s\r\nTransfer-Encoding: chunked\r\nConnection: keep-alive\r\n\r\n0\r\n\r\n' "$TARGET" "$PORT"

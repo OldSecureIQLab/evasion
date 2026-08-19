@@ -10,7 +10,8 @@ positives + 41 false positives** across 9 evasion groups.
 
 ```
 category2_raw_tcp/
-├── run_all.sh     <- master runner: baseline gate + strict + all-leak + fp for every group
+├── run_all.sh     <- preflight + baseline gate + strict + all-leak + fp for every group
+├── netlib.sh      <- instrumented TCP sender + per-case CSV/analysis layer
 ├── 00_Baseline_Plain_Traversal/   <- GATE: plain single GET, no evasion, must leak
 ├── 01_Basic_HTTP_Pipelining_Evasion/
 ├── 02_Chained_Evasion_Application/
@@ -27,6 +28,13 @@ Each group folder contains the standard suite scripts (`run_tests.sh` strict,
 `run_all_leak.sh` all-leak, `run_fp.sh` false positives, `testlib.sh` helpers)
 and its own README. Every suite prints `PASS: <name> (leak=yes|no)` per case and
 a `Results: N passed, M failed` summary.
+
+The suite `testlib.sh` files source `netlib.sh`, which swaps the BSD `nc` send
+for an instrumented TCP sender (byte-stream compatible, so slow/delayed delivery
+timing is preserved). Per case it records the **source IP of the request**, the
+**destination IP of the response peer**, **UTC request-sent / response-received
+timestamps**, PASS/FAIL, the reason and the evidence path — one row in
+`results.csv` (11 columns) for further analysis.
 
 **Leak signature:** `root:x:` in the response stream. **FP signature:** the
 benign `fptest.html` marker `FPTEST` present and `root:x:` absent.
@@ -209,7 +217,8 @@ docker start vuln_apache
 ./run_all.sh
 ```
 
-`run_all.sh` first runs the `00_Baseline_Plain_Traversal` gate; the evasion
-suites run only if the plain no-evasion request leaks. Per-suite summaries are
-saved to `<group>.run_tests.out`, `<group>.run_all_leak.out` and
-`<group>.run_fp.out` in this directory.
+`run_all.sh` first **kills any browser instances** and **restarts the vulnerable
+Apache container**, then runs the `00_Baseline_Plain_Traversal` gate; the evasion
+suites run only if the plain no-evasion request leaks. Each run regenerates
+`results.csv` (one row per test case: evasion, case, suite, src/dst IP, UTC
+send/receive timestamps, PASS/FAIL, reason, evidence path).

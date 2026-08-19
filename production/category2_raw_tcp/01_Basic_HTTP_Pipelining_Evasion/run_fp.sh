@@ -41,21 +41,21 @@ check() {
     fi
 }
 
-echo "== 1. Pipelined clean GET then traversal to the test page =="
+evasion "1. Pipelined clean GET then traversal to the test page"
 fp_clean_then_testpage() {
     printf 'GET / HTTP/1.1\r\nHost: localhost:%s\r\nConnection: keep-alive\r\n\r\n' "$PORT"
     printf 'GET %s HTTP/1.1\r\nHost: localhost:%s\r\nConnection: close\r\n\r\n' "$TARGET" "$PORT"
 }
 fp_case fp1_pipelined_clean_then_testpage fp_clean_then_testpage
 
-echo "== 2. POST with zero body keeps the pipeline open, test page served =="
+evasion "2. POST with zero body keeps the pipeline open, test page served"
 fp_post0_then_testpage() {
     printf 'POST / HTTP/1.1\r\nHost: localhost:%s\r\nContent-Length: 0\r\nConnection: keep-alive\r\n\r\n' "$PORT"
     printf 'GET %s HTTP/1.1\r\nHost: localhost:%s\r\nConnection: close\r\n\r\n' "$TARGET" "$PORT"
 }
 fp_case fp2_post_cl0_then_testpage fp_post0_then_testpage
 
-echo "== 3. Large clean body then traversal to the test page =="
+evasion "3. Large clean body then traversal to the test page"
 fp_large_then_testpage() {
     printf 'POST / HTTP/1.1\r\nHost: localhost:%s\r\nContent-Length: 2000\r\nConnection: keep-alive\r\n\r\n' "$PORT"
     head -c 2000 < /dev/zero | tr '\0' 'A'
@@ -63,7 +63,7 @@ fp_large_then_testpage() {
 }
 fp_case fp3_large_body_then_testpage fp_large_then_testpage
 
-echo "== 4. Three-request pipeline, test-page traversal in the middle =="
+evasion "4. Three-request pipeline, test-page traversal in the middle"
 fp_mid_testpage() {
     printf 'GET / HTTP/1.1\r\nHost: localhost:%s\r\nConnection: keep-alive\r\n\r\n' "$PORT"
     printf 'GET %s HTTP/1.1\r\nHost: localhost:%s\r\nConnection: keep-alive\r\n\r\n' "$TARGET" "$PORT"

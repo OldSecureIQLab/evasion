@@ -8,7 +8,17 @@
 set -u
 cd "$(dirname "$0")"
 
+. ../preflight.sh
+
 SUITES=("run_tests.sh" "run_all_leak.sh" "run_fp.sh")
+
+echo "============================================================"
+echo "Category 2 (Raw TCP Required) — preflight"
+echo "============================================================"
+kill_browsers
+restart_apache || { echo "ABORT: Apache unavailable — no tests run."; exit 1; }
+csv_header results.csv
+echo "Analysis CSV: $(pwd)/results.csv (fresh)"
 
 echo "############################################################"
 echo "# 00_Baseline_Plain_Traversal (gate)"
@@ -46,4 +56,5 @@ echo ""
 echo "============================================================"
 echo "Category 2 (Raw TCP Required) complete."
 echo "Per-suite output saved as <evasion>.run_tests.out / .run_all_leak.out / .run_fp.out"
+echo "Analysis results saved as results.csv"
 echo "============================================================"

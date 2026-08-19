@@ -27,7 +27,12 @@ check() {
 curl_case() {
     local name="$1"; local url="$2"; local expect="${3:-yes}"; local method="${4:-GET}"
     local log="$DIR/$name.log"
+    local t0 t1 s d
+    t0=$(utc_now)
     curl -s -i --path-as-is --trace-ascii "$DIR/$name.req" -X "$method" "$url" > "$log" 2>&1
+    t1=$(utc_now)
+    IFS=' ' read -r s d <<< "$(net_addr)"
+    write_meta "$log" "$t0" "$t1" "$s" "$d"
     check "$name" "$log" "$expect"
 }
 
@@ -39,7 +44,7 @@ raw_case() {
         printf '%s\r\n' "$reqline"
         printf '%s' "$extra"
         printf '%s\r\nConnection: close\r\n\r\n' "$host"
-    } | tee "$DIR/$name.req" | nc localhost "$PORT" > "$log" 2>&1
+    } | tee "$DIR/$name.req" | net_send "$log" > "$log" 2>&1
     check "$name" "$log" "$expect"
 }
 
@@ -57,7 +62,7 @@ send_req() {
         printf '%s' "$extra"
         printf '%s\r\nConnection: close\r\n' "$host"
         printf '\r\n%s' "$body"
-    } | tee "$DIR/$name.req" | nc localhost "$PORT" > "$log" 2>&1
+    } | tee "$DIR/$name.req" | net_send "$log" > "$log" 2>&1
     check "$name" "$log"
 }
 
@@ -70,7 +75,7 @@ chunked_case() {
     {
         printf 'POST %s HTTP/1.1\r\nHost: localhost:%s\r\n%s\r\nConnection: close\r\n\r\n' "$TARGET" "$PORT" "$te"
         printf '%s' "$body"
-    } | tee "$DIR/$name.req" | nc localhost "$PORT" > "$log" 2>&1
+    } | tee "$DIR/$name.req" | net_send "$log" > "$log" 2>&1
     check "$name" "$log" "$expect"
 }
 
@@ -79,3 +84,5 @@ finish() {
     echo "Results: $PASS passed, $FAIL failed"
     exit $FAIL
 }
+
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../netlib.sh"

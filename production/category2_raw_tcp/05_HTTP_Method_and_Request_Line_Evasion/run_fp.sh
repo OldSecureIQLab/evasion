@@ -34,22 +34,22 @@ check() {
     fi
 }
 
-echo "== 1. Query string appended to the traversal =="
+evasion "1. Query string appended to the traversal"
 raw_case fp1_query "GET $TARGET?x=1 HTTP/1.1" no
 
-echo "== 2. Non-existent HTTP version tolerated (served as 1.1) =="
+evasion "2. Non-existent HTTP version tolerated (served as 1.1)"
 raw_case fp2_version_99 "GET $TARGET HTTP/9.9" no
 
-echo "== 3. Dotless double-encoded traversal to the test page =="
+evasion "3. Dotless double-encoded traversal to the test page"
 raw_case fp3_dotless "GET $NODOT HTTP/1.1" no
 
-echo "== 4. POST with body to the traversal =="
+evasion "4. POST with body to the traversal"
 send_req fp4_post_body POST "$TARGET" HTTP/1.1 $'Content-Length: 5\r\n' "Host: localhost:$PORT" "hello"
 
-echo "== 5. Uppercase hex escapes in the traversal =="
+evasion "5. Uppercase hex escapes in the traversal"
 raw_case fp5_hex_upper "GET $HEXUP HTTP/1.1" no
 
-echo "== 6. Leading dot before the traversal =="
+evasion "6. Leading dot before the traversal"
 raw_case fp6_leading_dot "GET /./icons/.%%32%65/.%%32%65/.%%32%65/.%%32%65/.%%32%65/.%%32%65/.%%32%65/usr/local/apache2/htdocs/fptest.html HTTP/1.1" no
 
 finish

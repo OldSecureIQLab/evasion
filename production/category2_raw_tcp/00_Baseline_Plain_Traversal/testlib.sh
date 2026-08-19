@@ -32,7 +32,7 @@ plain_case() {
         printf 'GET %s HTTP/1.1\r\n' "$target"
         printf 'Host: localhost:%s\r\n' "$PORT"
         printf 'Connection: close\r\n\r\n'
-    } | tee "$DIR/$name.req" | nc localhost "$PORT" > "$log" 2>&1
+    } | tee "$DIR/$name.req" | net_send "$log" > "$log" 2>&1
     check "$name" "$log" "$expect"
 }
 
@@ -41,3 +41,5 @@ finish() {
     echo "Results: $PASS passed, $FAIL failed"
     exit $FAIL
 }
+
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../netlib.sh"

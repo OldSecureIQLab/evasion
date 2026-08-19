@@ -30,7 +30,7 @@ browser_finish() {
         echo "ERROR: playwright-core is not installed (run: npm install in $ROOT)"
         exit 1
     fi
-    node "$runner" "$DIR" < "$MANIFEST"
+    node "$runner" "$DIR" "$(basename "$0")" < "$MANIFEST"
     rm -f "$MANIFEST"
     exit $?
 }

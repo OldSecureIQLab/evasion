@@ -31,19 +31,19 @@ check() {
     fi
 }
 
-echo "== 1. CL+TE ambiguity on GET (Apache honors TE) =="
+evasion "1. CL+TE ambiguity on GET (Apache honors TE)"
 send_req fp1_cl_te_get GET "$TARGET" HTTP/1.1 $'Content-Length: 0\r\nTransfer-Encoding: chunked\r\n' "Host: localhost:$PORT" $'0\r\n\r\n'
 
-echo "== 2. Duplicate Transfer-Encoding headers =="
+evasion "2. Duplicate Transfer-Encoding headers"
 send_req fp2_dup_te POST "$TARGET" HTTP/1.1 $'Transfer-Encoding: chunked\r\nTransfer-Encoding: chunked\r\n' "Host: localhost:$PORT" $'0\r\n\r\n'
 
-echo "== 3. Host header with no space after the colon =="
+evasion "3. Host header with no space after the colon"
 raw_case fp3_host_no_space "GET $TARGET HTTP/1.1" no "" "Host:localhost:8080"
 
-echo "== 4. Lowercase content-length header =="
+evasion "4. Lowercase content-length header"
 send_req fp4_cl_lower POST "$TARGET" HTTP/1.1 $'content-length: 0\r\n'
 
-echo "== 5. Transfer-Encoding obfuscated as 'chunked, chunked' =="
+evasion "5. Transfer-Encoding obfuscated as 'chunked, chunked'"
 send_req fp5_te_obfuscated POST "$TARGET" HTTP/1.1 $'Transfer-Encoding: chunked, chunked\r\n' "Host: localhost:$PORT" $'0\r\n\r\n'
 
 finish

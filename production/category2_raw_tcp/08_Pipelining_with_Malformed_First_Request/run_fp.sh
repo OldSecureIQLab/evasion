@@ -32,16 +32,16 @@ check() {
     fi
 }
 
-echo "== 1. PUT first request (405), test-page traversal pipelined =="
+evasion "1. PUT first request (405), test-page traversal pipelined"
 pipe_mal_case fp1_put_then_testpage $'PUT / HTTP/1.1\r\nHost: localhost:8080\r\nConnection: keep-alive\r\n\r\n' no
 
-echo "== 2. DELETE first request (405), test-page traversal pipelined =="
+evasion "2. DELETE first request (405), test-page traversal pipelined"
 pipe_mal_case fp2_delete_then_testpage $'DELETE / HTTP/1.1\r\nHost: localhost:8080\r\nConnection: keep-alive\r\n\r\n' no
 
-echo "== 3. OPTIONS first request, test-page traversal pipelined =="
+evasion "3. OPTIONS first request, test-page traversal pipelined"
 pipe_mal_case fp3_options_then_testpage $'OPTIONS / HTTP/1.1\r\nHost: localhost:8080\r\nConnection: keep-alive\r\n\r\n' no
 
-echo "== 4. HTTP/9.9 first request (tolerated), test-page traversal pipelined =="
+evasion "4. HTTP/9.9 first request (tolerated), test-page traversal pipelined"
 pipe_mal_case fp4_ver99_then_testpage $'GET / HTTP/9.9\r\nHost: localhost:8080\r\nConnection: keep-alive\r\n\r\n' no
 
 finish

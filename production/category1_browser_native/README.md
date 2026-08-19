@@ -11,9 +11,16 @@ required**.
 |------|---------|
 | `testlib.sh` | `bcase <name> <url>` records a navigation; `browser_finish` launches the headful Chrome session |
 | `browser_check.mjs` | Playwright runner: one `goto` per case in a real Chrome window; checks `root:x:` in the rendered body; saves `<name>.req` (request dispatched) and `<name>.log` (response + body) |
+| `run_all.sh` | Master runner: preflight (kill browsers, restart Apache) + runs the three suites; regenerates `results.csv` |
 | `run_tests.sh` | Strict suite: 16 cases, all must leak |
 | `run_all_leak.sh` | All-leak suite: 15 cases, all must leak |
 | `run_fp.sh` | False positives: 7 benign-page checks |
+
+Each test case runs in a **fresh incognito browser context** (browser cache and
+cookies cleared before every request). Per case the runner records the **source
+IP of the request**, the **destination IP of the response peer**, the **UTC
+request-sent / response-received timestamps**, PASS/FAIL, the reason, and the
+evidence path — one row per case in `results.csv` (11 columns) for analysis.
 
 Common target core (7 encoded segments): `/icons/.%%32%65/.%%32%65/.%%32%65/.%%32%65/.%%32%65/.%%32%65/.%%32%65/etc/passwd`
 The `%%32%65` bytes are sent literally by Chrome; Apache's double URL-decode
