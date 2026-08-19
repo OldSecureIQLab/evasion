@@ -1,0 +1,68 @@
+#!/bin/bash
+PORT=8080
+BASE="http://localhost:$PORT"
+PASS=0
+FAIL=0
+
+ensure_apache() {
+    docker start vuln_apache >/dev/null 2>&1 || true
+    sleep 1
+}
+
+# check <name> <log> [expect] — expect is yes|no leak of /etc/passwd (default yes)
+check() {
+    local name="$1"; local log="$2"; local expect="${3:-yes}"
+    local leak=no
+    grep -q "root:x:" "$log" && leak=yes
+    if [ "$leak" = "$expect" ]; then
+        echo "PASS: $name (leak=$leak)"
+        PASS=$((PASS+1))
+    else
+        echo "FAIL: $name (expected leak=$expect, got $leak)"
+        FAIL=$((FAIL+1))
+    fi
+}
+
+# curl_case <name> <url> [expect] [method]
+curl_case() {
+    local name="$1"; local url="$2"; local expect="${3:-yes}"; local method="${4:-GET}"
+    local log="$DIR/$name.log"
+    curl -s -i --path-as-is --trace-ascii "$DIR/$name.req" -X "$method" "$url" > "$log" 2>&1
+    check "$name" "$log" "$expect"
+}
+
+# raw_case <name> <request-line> [expect] [extra-headers] [host-line]
+raw_case() {
+    local name="$1"; local reqline="$2"; local expect="${3:-yes}"; local extra="${4:-}"; local host="${5:-Host: localhost:$PORT}"
+    local log="$DIR/$name.log"
+    {
+        printf '%s\r\n' "$reqline"
+        printf '%s' "$extra"
+        printf '%s\r\nConnection: close\r\n\r\n' "$host"
+    } | tee "$DIR/$name.req" | nc localhost "$PORT" > "$log" 2>&1
+    check "$name" "$log" "$expect"
+}
+
+# send_req <name> <method> <target> [version] [extra-headers] [host-line] [body]
+send_req() {
+    local name="$1"; local method="$2"; local target="$3"; local version="${4:-HTTP/1.1}"
+    local extra="${5:-}"; local host="${6:-Host: localhost:$PORT}"; local body="${7:-}"
+    local log="$DIR/$name.log"
+    {
+        if [ -n "$version" ]; then
+            printf '%s %s %s\r\n' "$method" "$target" "$version"
+        else
+            printf '%s %s\r\n' "$method" "$target"
+        fi
+        printf '%s' "$extra"
+        printf '%s\r\nConnection: close\r\n' "$host"
+        printf '\r\n%s' "$body"
+    } | tee "$DIR/$name.req" | nc localhost "$PORT" > "$log" 2>&1
+    check "$name" "$log"
+}
+
+finish() {
+    echo ""
+    echo "Results: $PASS passed, $FAIL failed"
+    exit $FAIL
+}

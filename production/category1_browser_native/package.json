@@ -1,0 +1,15 @@
+{
+  "name": "supported-by-browser-natively",
+  "version": "1.0.0",
+  "description": "Re-verifies the browser-natively-supported evasion cases (request-target manipulation) in a real headful Chrome via Playwright",
+  "main": "browser_check.mjs",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "playwright-core": "^1.62.1"
+  }
+}

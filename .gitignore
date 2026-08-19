@@ -21,5 +21,6 @@ test_chain_all/
 test_fp/
 test_fp_noleak/
 test_browser/
+test_browser_all/
 test_browser_fp/
 node_modules/
