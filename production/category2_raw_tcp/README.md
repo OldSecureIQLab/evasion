@@ -10,7 +10,8 @@ positives + 41 false positives** across 9 evasion groups.
 
 ```
 category2_raw_tcp/
-├── run_all.sh     <- master runner: strict + all-leak + fp for every group
+├── run_all.sh     <- master runner: baseline gate + strict + all-leak + fp for every group
+├── 00_Baseline_Plain_Traversal/   <- GATE: plain single GET, no evasion, must leak
 ├── 01_Basic_HTTP_Pipelining_Evasion/
 ├── 02_Chained_Evasion_Application/
 ├── 03_Chunked_Transfer_Encoding_Abuse/
@@ -29,6 +30,18 @@ a `Results: N passed, M failed` summary.
 
 **Leak signature:** `root:x:` in the response stream. **FP signature:** the
 benign `fptest.html` marker `FPTEST` present and `root:x:` absent.
+
+## Baseline gate (`00_Baseline_Plain_Traversal`)
+
+`run_all.sh` runs the baseline suite **first** and aborts before any evasion
+suite if it fails. The baseline sends the CVE-2021-42013 traversal target over
+raw TCP as a **single, plain, well-formed HTTP/1.1 `GET` with no evasion
+applied** (no pipelining, framing, smuggling, malformed request line or header
+tricks) and asserts it leaks (`baseline_plain_cve_leak`). A control
+(`baseline_plain_dotdot_noleak`) asserts the plain `..` traversal the 2.4.50 fix
+blocks does **not** leak, proving the container is the vulnerable build. If the
+gate fails, the environment is wrong (container down / patched Apache / wrong
+port) and **no Category 2 evasion suite runs** (exit 1).
 
 ---
 
@@ -196,5 +209,7 @@ docker start vuln_apache
 ./run_all.sh
 ```
 
-Per-suite summaries are saved to `<group>.run_tests.out`,
-`<group>.run_all_leak.out` and `<group>.run_fp.out` in this directory.
+`run_all.sh` first runs the `00_Baseline_Plain_Traversal` gate; the evasion
+suites run only if the plain no-evasion request leaks. Per-suite summaries are
+saved to `<group>.run_tests.out`, `<group>.run_all_leak.out` and
+`<group>.run_fp.out` in this directory.

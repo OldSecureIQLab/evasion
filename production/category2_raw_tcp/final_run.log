@@ -1,0 +1,133 @@
+############################################################
+# 00_Baseline_Plain_Traversal (gate)
+############################################################
+== 0. Baseline gate: plain single GET, no evasion, must leak ==
+PASS: baseline_plain_cve_leak (leak=yes)
+== 0b. Control: plain ../ traversal is blocked on vulnerable 2.4.50 ==
+PASS: baseline_plain_dotdot_noleak (leak=no)
+
+Results: 2 passed, 0 failed
+
+Baseline gate passed. Running Category 2 evasion suites...
+
+############################################################
+# 01_Basic_HTTP_Pipelining_Evasion
+############################################################
+
+--- run_tests.sh ---
+Results: 16 passed, 0 failed
+
+--- run_all_leak.sh ---
+Results: 15 passed, 0 failed
+
+--- run_fp.sh ---
+Results: 4 passed, 0 failed
+
+############################################################
+# 02_Chained_Evasion_Application
+############################################################
+
+--- run_tests.sh ---
+Results: 34 passed, 0 failed
+
+--- run_all_leak.sh ---
+Results: 36 passed, 0 failed
+
+--- run_fp.sh ---
+Results: 7 passed, 0 failed
+
+############################################################
+# 03_Chunked_Transfer_Encoding_Abuse
+############################################################
+
+--- run_tests.sh ---
+Results: 42 passed, 0 failed
+
+--- run_all_leak.sh ---
+Results: 30 passed, 0 failed
+
+--- run_fp.sh ---
+Results: 5 passed, 0 failed
+
+############################################################
+# 04_HTTP_Header_Ambiguity_and_Parsing_Evasion
+############################################################
+
+--- run_tests.sh ---
+Results: 21 passed, 0 failed
+
+--- run_all_leak.sh ---
+Results: 19 passed, 0 failed
+
+--- run_fp.sh ---
+Results: 5 passed, 0 failed
+
+############################################################
+# 05_HTTP_Method_and_Request_Line_Evasion
+############################################################
+
+--- run_tests.sh ---
+Results: 36 passed, 0 failed
+
+--- run_all_leak.sh ---
+Results: 33 passed, 0 failed
+
+--- run_fp.sh ---
+Results: 6 passed, 0 failed
+
+############################################################
+# 06_Pipelining_Combined_with_Request_Smuggling
+############################################################
+
+--- run_tests.sh ---
+Results: 6 passed, 0 failed
+
+--- run_all_leak.sh ---
+Results: 5 passed, 0 failed
+
+--- run_fp.sh ---
+Results: 3 passed, 0 failed
+
+############################################################
+# 07_Pipelining_with_Incomplete_or_Delayed_Requests
+############################################################
+
+--- run_tests.sh ---
+Results: 10 passed, 0 failed
+
+--- run_all_leak.sh ---
+Results: 4 passed, 0 failed
+
+--- run_fp.sh ---
+Results: 3 passed, 0 failed
+
+############################################################
+# 08_Pipelining_with_Malformed_First_Request
+############################################################
+
+--- run_tests.sh ---
+Results: 25 passed, 0 failed
+
+--- run_all_leak.sh ---
+Results: 8 passed, 0 failed
+
+--- run_fp.sh ---
+Results: 4 passed, 0 failed
+
+############################################################
+# 09_Pipelining_with_Mixed_HTTP_Versions
+############################################################
+
+--- run_tests.sh ---
+Results: 7 passed, 0 failed
+
+--- run_all_leak.sh ---
+Results: 6 passed, 0 failed
+
+--- run_fp.sh ---
+Results: 4 passed, 0 failed
+
+============================================================
+Category 2 (Raw TCP Required) complete.
+Per-suite output saved as <evasion>.run_tests.out / .run_all_leak.out / .run_fp.out
+============================================================

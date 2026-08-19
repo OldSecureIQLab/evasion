@@ -23,4 +23,5 @@ test_fp_noleak/
 test_browser/
 test_browser_all/
 test_browser_fp/
+test_baseline/
 node_modules/

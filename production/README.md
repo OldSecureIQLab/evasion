@@ -23,7 +23,8 @@ production/
 │   └── run_fp.sh                      <- false positives: 7 benign-page checks
 └── category2_raw_tcp/
     ├── README.md                      <- evasion docs for all 9 raw-TCP groups
-    ├── run_all.sh                     <- master runner (strict + all-leak + fp, all groups)
+    ├── run_all.sh                     <- baseline gate + master runner (strict + all-leak + fp, all groups)
+    └── 00_Baseline_Plain_Traversal/   <- GATE: plain no-evasion GET must leak before any suite runs
     └── 01_Basic_HTTP_Pipelining_Evasion/   ... each evasion suite:
         02_Chained_Evasion_Application/         ├── README.md
         ... 09_Pipelining_with_Mixed_HTTP_Versions/  ├── run_tests.sh (strict)
@@ -46,7 +47,7 @@ npm install                 # one-time
 
 # Category 2 (raw TCP)
 cd production/category2_raw_tcp
-./run_all.sh                # runs every suite in every evasion group
+./run_all.sh            # runs the baseline leak gate first, then every suite in every evasion group
 ```
 
 ## Verification methodology
