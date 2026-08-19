@@ -28,9 +28,11 @@ if (!DIR) {
 const LEAK_SIGNATURE = 'root:x:';
 const FP_MARKER = 'FPTEST';
 const TIMEOUT_MS = 20000;
+const PAUSE_BETWEEN_CASES_MS = 10000;
 
 let PASS = 0;
 let FAIL = 0;
+let firstCase = true;
 
 const servedBenign = (body) => body.includes(FP_MARKER) && !body.includes(LEAK_SIGNATURE);
 
@@ -61,6 +63,12 @@ for await (const line of rl) {
   }
   if (parts[0] !== 'T') continue;
   const [, name, url] = parts;
+
+  if (firstCase) {
+    firstCase = false;
+  } else {
+    await new Promise((resolve) => setTimeout(resolve, PAUSE_BETWEEN_CASES_MS));
+  }
 
   curName = name;
   docReq = null;
