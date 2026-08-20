@@ -36,3 +36,4 @@ test_browser_fp/
 test_baseline/
 node_modules/
 results.csv
+*.log
