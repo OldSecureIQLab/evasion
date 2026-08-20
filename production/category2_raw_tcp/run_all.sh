@@ -37,7 +37,7 @@ rm -f baseline.out
 echo ""
 echo "Baseline gate passed. Running Category 2 evasion suites..."
 
-for d in 0[1-9]_*/; do
+for d in 0[1-9]_*/ 1[0-3]_*/; do
     [ -d "$d" ] || continue
     echo ""
     echo "############################################################"

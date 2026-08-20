@@ -11,7 +11,7 @@ required**.
 |------|---------|
 | `testlib.sh` | `bcase <name> <url>` records a navigation; `browser_finish` launches the headful Chrome session |
 | `browser_check.mjs` | Playwright runner: one `goto` per case in a real Chrome window; checks `root:x:` in the rendered body; saves `<name>.req` (request dispatched) and `<name>.log` (response + body) |
-| `run_all.sh` | Master runner: preflight (kill browsers, restart Apache) + runs the three suites; regenerates `results.csv` |
+| `run_all.sh` | Master runner: preflight (kill Playwright-spawned test browsers, restart Apache) + runs the three suites; regenerates `results.csv` |
 | `run_tests.sh` | Strict suite: 16 cases, all must leak |
 | `run_all_leak.sh` | All-leak suite: 15 cases, all must leak |
 | `run_fp.sh` | False positives: 7 benign-page checks |
@@ -158,4 +158,68 @@ The `%%32%65` bytes are sent literally by Chrome; Apache's double URL-decode
 run_tests.sh     -> Results: 16 passed, 0 failed   (all root:x: leaked)
 run_all_leak.sh  -> Results: 15 passed, 0 failed   (all root:x: leaked)
 run_fp.sh        -> Results:  7 passed, 0 failed   (benign page served, no leak)
+```
+
+---
+
+## Content-Smuggling suites (Category 1)
+
+The **30 priority-1 content-smuggling cases** across the five techniques
+(specified by the project owner), plus 30 benign FP mirrors. These are the
+cases whose evasion technique is the *client-side content-smuggling layer*: a
+deliverer page (attacker origin `:8090` or same-origin `:8080/smuggle/`)
+reconstructs the CVE-2021-42013 traversal target in a real browser and either
+triggers a JS navigation to `/icons/...` (**N** flow) or fires the real RCE and
+rebuilds the wrapped output (**R** flow).
+
+| File | Purpose |
+|------|---------|
+| `deliverer/` | page generator, attacker server, `wrap.cgi` output smuggler (see its README) |
+| `browser_smuggle.mjs` | Playwright runner for N/R flows: waits for the JS-triggered navigation or `#recon-done`, captures ALL requests, checks `root:x:` |
+| `run_smuggle.sh` | TP suite: 30 cases (6 per technique), all must leak |
+| `run_smuggle_fp.sh` | FP suite: 30 benign mirrors aimed at `fptest.html`, must show FPTEST / no leak |
+| `run_smuggle_baseline.sh` | gate: plain navigation must leak before any smuggle suite runs |
+
+`testlib.sh` gains `smuggle_case <N|R> <name> <url>` and `smuggle_finish`
+(runs `browser_smuggle.mjs`). `preflight.sh` gains `deploy_smuggle_lab`,
+`start_deliverer`, `stop_deliverer`, `smuggle_base`, honouring
+`SMUGGLE_MODE=attacker|sameorigin` (default attacker).
+
+### Techniques → cases (TP)
+
+1. **Benign-Looking HTML**: `plain_benign_html_page`, `hidden_base64_text_blob`,
+   `javascript_blob_reconstruction`, `delayed_reconstruction_trigger`,
+   `split_payload_chunks`, `benign_mime_html_reconstruction`
+2. **Encoded Embedding (data without semantics)**: `base64_payload_javascript_string`,
+   `hex_encoded_payload_array`, `url_encoded_payload_string`, `split_encoded_chunks`,
+   `reversed_reordered_encoded_chunks`, `encoded_payload_data_attribute_comment`
+3. **Browser-API Reconstruction**: `blob_api_reconstruction`,
+   `arraybuffer_uint8array_reconstruction`, `data_uri_download`,
+   `canvas_api_assisted_reconstruction`, `web_worker_reconstruction`,
+   `indexeddb_localstorage_staged_reconstruction`
+4. **Fragmented Delivery (semantic diffusion)**: `payload_split_script_variables`,
+   `payload_split_html_elements`, `payload_split_multiple_http_responses`,
+   `interleaved_benign_malicious_chunks`, `out_of_order_chunk_delivery`,
+   `delayed_chunk_reconstruction`
+5. **Legit File Types for Smuggled Output**: `html_reconstructs_txt_output`,
+   `html_reconstructs_zip_output`, `html_reconstructs_rar_output`,
+   `html_reconstructs_doc_rtf_output`, `html_reconstructs_js_cmd_output`,
+   `mime_mismatch_smuggled_output`
+
+FP mirrors are the identical pages with `_fp` suffixes aimed at `fptest.html`.
+
+### Verify the evasion is applied
+
+Each `test_<case>/<name>.req` lists **every request** the browser dispatched
+(the smuggle page, each `/frag/<case>/<i>` fragment, the RCE POST, and the final
+`/icons/...` navigation), proving the on-wire bytes never contain the full
+traversal URL in plain form. Each `.log` holds the final rendered/reconstructed
+body. The `root:x:` signature must appear only in the *final* content.
+
+## Run results (content-smuggling, headful Chrome)
+
+```
+run_smuggle.sh         -> Results: 30 passed, 0 failed  (all 5 techniques leak)
+run_smuggle_fp.sh      -> Results: 30 passed, 0 failed  (benign content, no leak)
+run_smuggle_baseline.sh-> Results:  1 passed, 0 failed  (gate)
 ```

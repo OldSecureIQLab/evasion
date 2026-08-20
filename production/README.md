@@ -6,7 +6,7 @@ split into the two categories defined in `BROWSER_NATIVE_VS_RAW_TCP.md`:
 
 | Category | Folder | Cases | Transport |
 |---|---|---|---|
-| **1. Natively supported by a real browser** | `category1_browser_native/` | 31 true positives + 7 false positives | Real **headful Chrome** via Playwright |
+| **1. Natively supported by a real browser** | `category1_browser_native/` | 31 true positives + 7 false positives (browser-native) **plus 30 + 30 content-smuggling** | Real **headful Chrome** via Playwright |
 | **2. Require raw TCP** | `category2_raw_tcp/` | 253 true positives + 41 false positives | Raw `nc` byte streams (per evasion suite) |
 
 ## Structure
@@ -19,10 +19,15 @@ production/
 │   ├── README.md                      <- evasion docs (name / cases / application / verification)
 │   ├── testlib.sh                     <- bcase + browser_finish helpers
 │   ├── browser_check.mjs              <- Playwright runner (real Chrome, fresh incognito context per case)
-│   ├── run_all.sh                     <- master runner (preflight + strict + all-leak + fp)
+│   ├── run_all.sh                     <- master runner (preflight + baseline gate + strict + all-leak + fp + smuggle)
 │   ├── run_tests.sh                   <- strict: 16 cases, every case must leak
 │   ├── run_all_leak.sh                <- all-leak: 15 cases, every case must leak
-│   └── run_fp.sh                      <- false positives: 7 benign-page checks
+│   ├── run_fp.sh                      <- false positives: 7 benign-page checks
+│   ├── run_smuggle.sh                 <- content-smuggling TP: 30 cases (5 techniques), all must leak
+│   ├── run_smuggle_fp.sh              <- content-smuggling FP: 30 benign mirrors
+│   ├── run_smuggle_baseline.sh        <- browser baseline gate (plain navigation must leak)
+│   ├── browser_smuggle.mjs            <- Playwright runner for N/R smuggle flows
+│   └── deliverer/                     <- smuggle page generator + attacker server + wrap.cgi
 └── category2_raw_tcp/
     ├── README.md                      <- evasion docs for all 9 raw-TCP groups
     ├── netlib.sh                      <- instrumented TCP sender + CSV/analysis layer
@@ -44,14 +49,16 @@ docker start vuln_apache   # CVE-2021-42013 lab container, port 8080
 # Category 1 (headful browser) — a visible Chrome window opens
 cd production/category1_browser_native
 npm install                 # one-time
-./run_all.sh                # preflight + strict + all-leak + fp (each case in a fresh, cache-clear context)
+./run_all.sh                # preflight + baseline gate + strict + all-leak + fp + content-smuggling suites
+                            # (SMUGGLE_MODE=attacker|sameorigin, default attacker)
 
 # Category 2 (raw TCP)
 cd production/category2_raw_tcp
 ./run_all.sh            # preflight + baseline leak gate first, then every suite in every evasion group
 ```
 
-Every `run_all.sh` first **kills all browser instances** and **restarts the
+Every `run_all.sh` first **kills any leftover Playwright-spawned test browser
+instances** (personal browser sessions are left untouched) and **restarts the
 vulnerable Apache container** (`docker restart vuln_apache`, waiting until
 `127.0.0.1:8080` answers). Category 1 additionally runs **every test case in a
 fresh incognito browser context**, so the browser cache is cleared before each

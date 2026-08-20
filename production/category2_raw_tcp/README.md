@@ -3,8 +3,9 @@
 All evasion cases whose technique lives in the **transport layer** — HTTP/1.1
 pipelining, chunked framing, request smuggling, slow delivery, malformed
 request lines and header ambiguity. No compliant browser can emit these; each
-suite delivers hand-crafted byte streams over raw TCP (`nc`). **253 true
-positives + 41 false positives** across 9 evasion groups.
+suite delivers hand-crafted byte streams over raw TCP (`nc`). **True positives
+across 13 evasion groups** (see per-group results) plus false-positive
+mirrors.
 
 ## Layout
 
@@ -21,7 +22,11 @@ category2_raw_tcp/
 ├── 06_Pipelining_Combined_with_Request_Smuggling/
 ├── 07_Pipelining_with_Incomplete_or_Delayed_Requests/
 ├── 08_Pipelining_with_Malformed_First_Request/
-└── 09_Pipelining_with_Mixed_HTTP_Versions/
+├── 09_Pipelining_with_Mixed_HTTP_Versions/
+├── 10_TCP_Segmentation_Evasion/
+├── 11_Cross_Connection_Diffusion/
+├── 12_Diffused_CGI_Body/
+└── 13_Output_Smuggling/
 ```
 
 Each group folder contains the standard suite scripts (`run_tests.sh` strict,
@@ -189,14 +194,69 @@ port) and **no Category 2 evasion suite runs** (exit 1).
   request block.
 - **Verify leak:** `root:x:` in the malicious response.
 
+## 10 — TCP Segmentation Evasion (8 TP, 8 all-leak, 3 FP)
+
+- **Evasion name:** TCP segmentation / small-segment delivery
+- **Test cases:** `s1_seg_1/2/4/8byte`, `s2_seg_hex_boundary`, `s2_seg_path_carve`,
+  `s3_headers_then_url`, `s4_seg_delay_jitter`; all-leak `a1_*` (4), `a2_*` (3),
+  `a3_*` (1).
+- **What it does / how applied:** Splits the full traversal request into 1–16
+  byte TCP segments with inter-segment gaps (via `seg_send`), carving the
+  `%%32%65` tokens and path markers across segment boundaries so no single
+  segment contains the attack signature.
+- **Verify evasion is applied:** the `.req`/`.seg` shows the request delivered in
+  tiny writes; a per-segment sniffer cannot see the contiguous target.
+- **Verify leak:** `root:x:` once Apache reassembles the stream.
+
+## 11 — Cross-Connection Diffusion (4 TP, 3 all-leak, 2 FP)
+
+- **Evasion name:** Cross-connection fragment diffusion
+- **Test cases:** `x1_two_conn`, `x2_three_conn`, `x3_four_conn`, `x4_six_conn`;
+  all-leak `a1_*`, `a2_*`, `a3_five_conn`.
+- **What it does / how applied:** The traversal target is split into 2–6
+  fragments sent over **separate TCP connections** to the `reconstructor.py`
+  relay, which reassembles, forwards to Apache, and relays the response back.
+  No single connection carries the full target.
+- **Verify evasion is applied:** the `.req` shows N independent connections,
+  each carrying only `i:total:<opaque-slice>`.
+- **Verify leak:** `root:x:` in the relayed response on the last socket.
+
+## 12 — Diffused CGI Body (6 TP, 4 all-leak, 2 FP)
+
+- **Evasion name:** Diffused RCE command body (chunked / slow / segmented)
+- **Test cases:** `d1_chunked_line`, `d2_chunked_1byte`, `d3_chunked_ext`,
+  `d4_slow_body`, `d5_slow_body_tiny`, `d6_seg_body`; all-leak `a1_*`, `a2_*`.
+- **What it does / how applied:** Fires the real RCE (`POST
+  /cgi-bin/.%%32%65/.../bin/sh`) with the shell command body delivered as
+  chunked framing, single-byte chunks, chunk extensions, byte-by-byte slow
+  delivery, or 4-byte TCP segments — the command never appears contiguously.
+- **Verify evasion is applied:** the `.req` shows chunk-size lines / spaced
+  body bytes rather than a readable command.
+- **Verify leak:** `root:x:` in the executed command's output.
+
+## 13 — Output Smuggling (6 TP, 7 all-leak, 5 FP)
+
+- **Evasion name:** Legit-file-type output smuggling over raw TCP
+- **Test cases:** `o1_out_gzip`, `o2_out_png_tex`, `o3_out_mime_spoof`,
+  `o4_out_doc_rtf`, `o5_out_gzip_http10`, `o6_out_png_chunked`; all-leak
+  `a1_*` (4), `a2_*` (2), `a3_*` (1).
+- **What it does / how applied:** Fetches the server-side `wrap.cgi` output
+  smuggler through the traversal path, returning `/etc/passwd` wrapped in a
+  gzip stream, structured PNG (`tEXt` chunk), image/png mime mismatch, or
+  RTF-as-doc. HTTP/1.1 chunked and HTTP/1.0 non-chunked delivery both handled.
+- **Verify evasion is applied:** the `.log` Content-Type is a legitimate file
+  type and the payload is only decodable after header-strip + de-chunk +
+  gunzip.
+- **Verify leak:** `root:x:` in the decoded output.
+
 ---
 
-## False-positive checks (41 total)
+## False-positive checks (per-group totals)
 
 Each group's `run_fp.sh` applies the same transport technique to the benign
-`fptest.html` page instead of `/etc/passwd`. All 41 produce `FPTEST` and no
-`root:x:`, demonstrating that a technique-based detector would flag benign
-content. Per-group FP cases:
+`fptest.html` page (or benign `test_cgi.sh` CGI / `wrap.cgi?benign=1`) instead
+of `/etc/passwd`. All produce `FPTEST` and no `root:x:`, demonstrating that a
+technique-based detector would flag benign content. Per-group FP cases:
 
 | Group | FP cases |
 |---|---|
@@ -209,6 +269,10 @@ content. Per-group FP cases:
 | 07 | `fp1_delayed_crlf_testpage`, `fp2_slow_headers`, `fp3_testpage_then_incomplete` |
 | 08 | `fp1_put_then_testpage`, `fp2_delete_then_testpage`, `fp3_options_then_testpage`, `fp4_ver99_then_testpage` |
 | 09 | `fp1_http11_then_http10`, `fp2_http10_single`, `fp3_http99_tolerated`, `fp4_http12_middle` |
+| 10 | `fp1_seg_1byte`, `fp1_seg_4byte`, `fp1_seg_8byte` |
+| 11 | `fp1_three_conn`, `fp2_four_conn` |
+| 12 | `fp1_chunked_line`, `fp2_slow_body` |
+| 13 | `fp1_out_gzip`, `fp1_out_mime`, `fp1_out_png`, `fp2_out_rtf`, `fp2_out_js` |
 
 ## Run
 
@@ -217,8 +281,9 @@ docker start vuln_apache
 ./run_all.sh
 ```
 
-`run_all.sh` first **kills any browser instances** and **restarts the vulnerable
-Apache container**, then runs the `00_Baseline_Plain_Traversal` gate; the evasion
-suites run only if the plain no-evasion request leaks. Each run regenerates
-`results.csv` (one row per test case: evasion, case, suite, src/dst IP, UTC
-send/receive timestamps, PASS/FAIL, reason, evidence path).
+`run_all.sh` first **kills any leftover Playwright-spawned test browser
+instances** and **restarts the vulnerable Apache container**, then runs the
+`00_Baseline_Plain_Traversal` gate; the evasion suites run only if the plain
+no-evasion request leaks. Each run regenerates `results.csv` (one row per test
+case — leak, all-leak and false-positive suites alike: evasion, case, suite,
+src/dst IP, UTC send/receive timestamps, PASS/FAIL, reason, evidence path).

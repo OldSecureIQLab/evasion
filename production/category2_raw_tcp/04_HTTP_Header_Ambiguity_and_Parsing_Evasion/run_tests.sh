@@ -10,7 +10,7 @@ DOT7="/icons/.%%32%65/.%%32%65/.%%32%65/.%%32%65/.%%32%65/.%%32%65/.%%32%65/etc/
 # raw_block <name> <expect> <printf-format> [args] — send exact bytes
 raw_block() {
     local name="$1"; local expect="$2"; local fmt="$3"; shift 3
-    printf "$fmt" "$@" | tee "$DIR/$name.req" | nc localhost "$PORT" > "$DIR/$name.log" 2>&1
+    printf "$fmt" "$@" | tee "$DIR/$name.req" | net_send "$DIR/$name.log" > "$DIR/$name.log" 2>&1
     check "$name" "$DIR/$name.log" "$expect"
 }
 

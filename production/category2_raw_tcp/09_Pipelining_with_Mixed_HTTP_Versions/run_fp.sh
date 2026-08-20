@@ -19,26 +19,32 @@ TARGET="/icons/.%%32%65/.%%32%65/.%%32%65/.%%32%65/.%%32%65/.%%32%65/.%%32%65/us
 fp_case() {
     local name="$1"; shift
     local log="$DIR/$name.log"
-    { "$@"; } | tee "$DIR/$name.req" | nc localhost "$PORT" > "$log" 2>&1
+    { "$@"; } | tee "$DIR/$name.req" | net_send "$log" > "$log" 2>&1
     check "$name" "$log" no
 }
 
 # Override check(): "leak" = the benign test page was served (marker FPTEST
 # present AND no root:x:). All cases assert expected leak=no, so the confusion
-# matrix classifies them as false_positive.
+# matrix classifies them as false_positive. Also appends one analysis row to
+# the category results.csv.
 check() {
     local name="$1"; local log="$2"
     local leak=no
     if grep -q "FPTEST" "$log" && ! grep -q "root:x:" "$log"; then
         leak=yes
     fi
+    local res=FAIL reason
     if [ "$leak" = "yes" ]; then
+        res=PASS
         echo "PASS: $name (leak=yes expected leak=no)"
         PASS=$((PASS+1))
+        reason="false positive: benign test page served (marker FPTEST present, no /etc/passwd)"
     else
         echo "FAIL: $name (expected leak=no, got $leak)"
         FAIL=$((FAIL+1))
+        reason="no false positive: benign test page not served (FPTEST marker absent)"
     fi
+    csv_row "$name" "$log" no "$leak" "$res" "$reason"
 }
 
 evasion "1. HTTP/1.1 clean then HTTP/1.0 test-page traversal"

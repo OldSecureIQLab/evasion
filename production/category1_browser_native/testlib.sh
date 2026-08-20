@@ -34,3 +34,26 @@ browser_finish() {
     rm -f "$MANIFEST"
     exit $?
 }
+
+# smuggle_case <flow> <name> <page-url> — record one content-smuggling case.
+#   flow N = the page JS reconstructs the traversal target and triggers a REAL
+#           navigation to /icons/... (browser_smuggle.mjs waits for it).
+#   flow R = the page fires the real RCE and rebuilds wrap.cgi output into
+#           #recon-done (browser_smuggle.mjs waits for data-done=1).
+smuggle_case() {
+    local flow="$1" name="$2" url="$3"
+    printf '%s\t%s\t%s\n' "$flow" "$name" "$url" >> "$MANIFEST"
+}
+
+# smuggle_finish [--fp] — launch the headful Chrome session through the
+# smuggling runner (browser_smuggle.mjs) for the recorded smuggle cases.
+smuggle_finish() {
+    local runner="$ROOT/browser_smuggle.mjs"
+    if [ ! -d "$ROOT/node_modules/playwright-core" ]; then
+        echo "ERROR: playwright-core is not installed (run: npm install in $ROOT)"
+        exit 1
+    fi
+    node "$runner" "$DIR" "$(basename "$0")" "$@" < "$MANIFEST"
+    rm -f "$MANIFEST"
+    exit $?
+}

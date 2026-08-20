@@ -27,11 +27,16 @@ check() {
 curl_case() {
     local name="$1"; local url="$2"; local expect="${3:-yes}"; local method="${4:-GET}"
     local log="$DIR/$name.log"
-    local t0 t1 s d
+    local t0 t1 s d addr
     t0=$(utc_now)
-    curl -s -i --path-as-is --trace-ascii "$DIR/$name.req" -X "$method" "$url" > "$log" 2>&1
+    addr=$(curl -s -i --path-as-is --trace-ascii "$DIR/$name.req" -X "$method" -o "$log" -w '%{local_ip} %{remote_ip}' "$url" 2>"$DIR/$name.err")
     t1=$(utc_now)
-    IFS=' ' read -r s d <<< "$(net_addr)"
+    if [ -n "$addr" ]; then
+        IFS=' ' read -r s d <<< "$addr"
+    else
+        s=127.0.0.1
+        d=127.0.0.1
+    fi
     write_meta "$log" "$t0" "$t1" "$s" "$d"
     check "$name" "$log" "$expect"
 }

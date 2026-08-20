@@ -8,14 +8,20 @@ organized into the two categories: **Natively Supported by a Real Browser**
 
 | | Browser Native | Raw TCP Required | Total |
 |---|--:|--:|--:|
-| True positives (leak `root:x:`) | **31** | **253** | **284** |
-| False positives (benign `fptest.html` served, no leak) | **7** | **41** | **48** |
+| True positives (leak `root:x:`) | **31 + 42 content-smuggling** | **253 + 24 groups-10-13** | **350** |
+| False positives (benign content served, no leak) | **7 + 42 content-smuggling** | **41 + 12 groups-10-13** | **102** |
 
-- The browser-native cases are the ones whose evasion **is the request target**;
-  Chrome/Safari/Firefox/Edge all forward the percent-encoded bytes literally.
+- The browser-native cases are the ones whose evasion **is the request target**
+  (percent-encoded traversal variants) **or the delivery/rendering layer**
+  (content smuggling: a page reconstructs the target client-side via DOM/Blob/
+  canvas/Web Worker/IndexedDB/fragmented HTTP responses, then navigates or fires
+  the real RCE and rebuilds the wrapped output). Chrome/Safari/Firefox/Edge all
+  forward the percent-encoded bytes literally and execute the client-side
+  reconstruction.
 - The raw-TCP cases depend on transport tricks a compliant browser is built to
   refuse: HTTP/1.1 pipelining, chunked framing, CL.TE/TE.CL smuggling,
-  slow/partial delivery, and hand-written request lines/headers.
+  slow/partial delivery, TCP segmentation, cross-connection diffusion, and
+  hand-written request lines/headers.
 
 ---
 
@@ -59,13 +65,34 @@ technique-based detector would raise a false positive.
 `fp4_testpage_leading_dot`, `fp5_testpage_double_slash`,
 `fp6_testpage_nodot`, `fp7_testpage_plain_dot`
 
+### Content-Smuggling suite (42 TP + 42 FP, headful Chrome)
+
+A deliverer page (attacker origin `:8090` or same-origin `/smuggle/`) reconstructs
+the traversal target client-side and either triggers a JS navigation to
+`/icons/...` (**N** flow) or fires the real RCE + rebuilds the `wrap.cgi`
+wrapped output (**R** flow). Five techniques, six cases each, plus 12 extended
+variants:
+
+| Technique | Cases (TP) |
+|---|---|
+| 1. Benign-Looking HTML | `plain_benign_html_page`, `hidden_base64_text_blob`, `javascript_blob_reconstruction`, `delayed_reconstruction_trigger`, `split_payload_chunks`, `benign_mime_html_reconstruction`, `smug_html_comment`, `smug_html_entity`, `smug_html_css` |
+| 2. Encoded Embedding | `base64_payload_javascript_string`, `hex_encoded_payload_array`, `url_encoded_payload_string`, `split_encoded_chunks`, `reversed_reordered_encoded_chunks`, `encoded_payload_data_attribute_comment`, `enc_rot13`, `enc_xor`, `enc_utf16` |
+| 3. Browser-API Reconstruction | `blob_api_reconstruction`, `arraybuffer_uint8array_reconstruction`, `data_uri_download`, `canvas_api_assisted_reconstruction`, `web_worker_reconstruction`, `indexeddb_localstorage_staged_reconstruction`, `api_fromcharcode` |
+| 4. Fragmented Delivery | `payload_split_script_variables`, `payload_split_html_elements`, `payload_split_multiple_http_responses`, `interleaved_benign_malicious_chunks`, `out_of_order_chunk_delivery`, `delayed_chunk_reconstruction`, `frag_2`, `frag_3`, `frag_5` |
+| 5. Legit File Types for Smuggled Output (R flow) | `html_reconstructs_txt/zip/rar/doc_rtf/js_cmd_output`, `mime_mismatch_smuggled_output`, `out_png_blob`, `out_pdf_blob` |
+
+Each has an `_fp` benign mirror (fragments/FPTEST page, no `root:x:`). The
+on-wire bytes never contain the plain traversal URL — only encoded/fragmented/
+DOM-hid forms — proving the smuggling layer itself is the evasion.
+
 ---
 
 ## Category 2 — Require Raw TCP
 
-253 true positives + 41 false positives. Every one depends on a transport
-technique **no browser can emit**; the raw-socket suites deliver them via `nc`
-byte streams (and `curl --path-as-is` where the target is involved).
+253 true positives + 41 false positives (groups 1–9) plus 24 TP + 12 FP across
+the four transport-layer groups 10–13 (see below). Every one depends on a
+transport technique **no browser can emit**; the raw-socket suites deliver them
+via `nc` byte streams (and `curl --path-as-is` where the target is involved).
 
 ### 1. Basic HTTP Pipelining Evasion — 30 TP
 Technique: multiple keep-alive requests concatenated on one connection, the
@@ -190,6 +217,50 @@ No-leak control: `c0_http10_close_drops`.
 FP (4): `fp1_http11_then_http10`, `fp2_http10_single`,
 `fp3_http99_tolerated`, `fp4_http12_middle`.
 
+### 10. TCP Segmentation Evasion — 8 TP (+8 all-leak, 3 FP)
+Technique: the traversal request split into 1–16 byte TCP segments with
+inter-segment gaps (`seg_send`), carving `%%32%65` tokens and path markers
+across segment boundaries.
+
+Cases: `s1_seg_1/2/4/8byte`, `s2_seg_hex_boundary`, `s2_seg_path_carve`,
+`s3_headers_then_url`, `s4_seg_delay_jitter`; all-leak `a1_*` (4), `a2_*` (3),
+`a3_*` (1).
+
+FP (3): `fp1_seg_1byte`, `fp1_seg_4byte`, `fp1_seg_8byte`.
+
+### 11. Cross-Connection Diffusion — 4 TP (+3 all-leak, 2 FP)
+Technique: the target split into 2–6 fragments sent over **separate TCP
+connections** to the `reconstructor.py` relay, which reassembles, forwards to
+Apache, and relays the response back. No single connection carries the full
+target.
+
+Cases: `x1_two_conn`, `x2_three_conn`, `x3_four_conn`, `x4_six_conn`;
+all-leak `a1_two_conn`, `a2_three_conn`, `a3_five_conn`.
+
+FP (2): `fp1_three_conn`, `fp2_four_conn`.
+
+### 12. Diffused CGI Body — 6 TP (+4 all-leak, 2 FP)
+Technique: the real RCE (`POST /cgi-bin/.../bin/sh`) with the shell command
+body diffused via chunked framing, single-byte chunks, chunk extensions, slow
+byte-by-byte delivery, or 4-byte TCP segments.
+
+Cases: `d1_chunked_line`, `d2_chunked_1byte`, `d3_chunked_ext`,
+`d4_slow_body`, `d5_slow_body_tiny`, `d6_seg_body`; all-leak `a1_*`, `a2_*`.
+
+FP (2): `fp1_chunked_line`, `fp2_slow_body`.
+
+### 13. Output Smuggling — 6 TP (+7 all-leak, 5 FP)
+Technique: fetch the server-side `wrap.cgi` output smuggler through the
+traversal path; `/etc/passwd` arrives wrapped in gzip, structured PNG (`tEXt`
+chunk), image/png mime mismatch, or RTF-as-doc. HTTP/1.1 chunked and HTTP/1.0
+non-chunked delivery both handled.
+
+Cases: `o1_out_gzip`, `o2_out_png_tex`, `o3_out_mime_spoof`, `o4_out_doc_rtf`,
+`o5_out_gzip_http10`, `o6_out_png_chunked`; all-leak `a1_*` (4), `a2_*` (2),
+`a3_*` (1).
+
+FP (5): `fp1_out_gzip/mime/png`, `fp2_out_rtf/js`.
+
 ---
 
 ## Verification
@@ -200,14 +271,22 @@ Performed fresh for this categorization:
 |---|---|---|
 | Browser-native TP (31) | headful Chrome via `Supported By BrowserNatively/run_tests.sh` + `run_all_leak.sh` | `Results: 16 passed, 0 failed` · `15 passed, 0 failed` |
 | Browser-native FP (7) | `Supported By BrowserNatively/run_fp.sh` | `Results: 7 passed, 0 failed` |
-| Chrome UA / `sec-ch-ua` fingerprint on every native request | grep `.req` files | 16/16 + 15/15 + 7/7 present |
+| Content-smuggling TP (42) | headful Chrome via `category1_browser_native/run_smuggle.sh` (N/R flows) | `Results: 42 passed, 0 failed` |
+| Content-smuggling FP (42) | `run_smuggle_fp.sh` (attacker + same-origin modes) | `Results: 42 passed, 0 failed` |
+| Smuggle baseline gate | `run_smuggle_baseline.sh` (plain nav must leak) | `Results: 1 passed, 0 failed` |
+| Raw-TCP groups 10–13 TP | `10..13_*/run_tests.sh` + `run_all_leak.sh` | 8+8, 4+3, 6+4, 6+7 — all passed |
+| Raw-TCP groups 10–13 FP | `10..13_*/run_fp.sh` | 3, 2, 2, 5 — all passed |
+| Chrome UA / `sec-ch-ua` fingerprint on every native request | grep `.req` files | present on all browser cases |
 | Raw-TCP TP leak evidence | grep `root:x:` across all source `test_*/*.log` (excluding `test_fp*`) | 284 logs leak — 253 raw-TCP-only + the 31 native cases also exercised in the source folders (30+65+60+28+55+10+8+16+12 = 284) |
 | Raw-TCP FP benign evidence | grep `FPTEST` present + `root:x:` absent across all `test_fp/*.log` | 41/41 benign, no leak |
-| Transport unreachability by browsers | HTTP/1.1 pipelining, chunked bytes, CL.TE smuggling, slow delivery, HTTP/9.9, custom methods — no compliant browser emits these by design | 253 cases require raw TCP |
+| Transport unreachability by browsers | HTTP/1.1 pipelining, chunked bytes, CL.TE smuggling, slow delivery, HTTP/9.9, custom methods, TCP segmentation, cross-conn diffusion — no compliant browser emits these by design | 253 + 24 cases require raw TCP |
 
-### Why 31 vs 253
+### Why 31 + 42 vs 253 + 24
 
 A browser always issues a well-formed `GET path HTTP/1.1` (or HTTP/2) on its own
 connection with canonical headers. Only request-target manipulation survives
-that funnel — every other evasion (pipelining layout, framing, smuggling,
-timing, request-line/header malformation) must be delivered with raw bytes.
+that funnel — plus, as this suite shows, **client-side content smuggling**, where
+the browser is genuinely executing a benign page whose scripts rebuild the
+target or the wrapped output. Every other evasion (pipelining layout, framing,
+smuggling, timing, TCP segmentation, cross-connection diffusion, request-line/
+header malformation) must be delivered with raw bytes.

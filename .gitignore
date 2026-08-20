@@ -16,6 +16,16 @@ test_mixver/
 test_mixver_all/
 test_smuggle/
 test_smuggle_all/
+test_smuggle_fp/
+test_smuggle_baseline/
+test_seg/
+test_seg_all/
+test_cross/
+test_cross_all/
+test_diff/
+test_diff_all/
+test_out/
+test_out_all/
 test_chain/
 test_chain_all/
 test_fp/
